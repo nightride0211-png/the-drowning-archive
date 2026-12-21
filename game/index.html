@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THE DROWNING ARCHIVE — every wrong drawer raises the water</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#07141a;font-family:Georgia,'Times New Roman',serif;color:#f3e5c3}
+  #c{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer}
+  .hud{position:absolute;left:0;right:0;display:flex;align-items:center;gap:14px;padding:8px 16px;pointer-events:none;
+       background:linear-gradient(180deg,rgba(4,18,24,.88),rgba(4,18,24,.55) 78%,transparent)}
+  #top{top:0;height:56px}
+  #title{font-size:21px;letter-spacing:2.5px;font-weight:bold;color:#ffd98a;text-shadow:0 2px 6px #000;white-space:nowrap}
+  #objective{font-size:15px;font-style:italic;color:#cfe8e2;text-shadow:0 1px 4px #000;flex:1;text-align:center}
+  #timer{font-family:'Courier New',monospace;font-size:30px;font-weight:bold;color:#fff;background:rgba(90,20,16,.82);
+         border:2px solid #d8a24a;border-radius:8px;padding:1px 12px;min-width:118px;text-align:center}
+  #locks{display:flex;gap:6px;align-items:center}
+  .lock{width:34px;height:38px;border:2px solid #d8a24a;border-radius:7px;background:rgba(20,30,34,.9);
+        display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;line-height:1}
+  .lock small{font-size:8px;letter-spacing:1px;color:#cfe8e2;margin-top:2px}
+  .lock.open{background:rgba(24,92,64,.92);border-color:#7fe0ae}
+  #bottom{bottom:0;height:66px;background:linear-gradient(0deg,rgba(4,18,24,.92),rgba(4,18,24,.6) 78%,transparent)}
+  #invlabel{font-size:11px;letter-spacing:2px;color:#9fc6bd;writing-mode:vertical-rl;transform:rotate(180deg)}
+  #inventory{display:flex;gap:7px}
+  .slot{width:86px;height:48px;border:2px solid rgba(216,162,74,.85);border-radius:8px;background:rgba(12,28,34,.92);
+        display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:19px;line-height:1.05}
+  .slot small{font-size:9.5px;letter-spacing:.6px;color:#f3e5c3;text-align:center}
+  .slot.empty{opacity:.38;border-style:dashed}
+  #dialogue{flex:1;text-align:right;font-size:16.5px;line-height:1.25;text-shadow:0 1px 4px #000}
+  #dialogue b{color:#ffd98a;letter-spacing:1px}
+  #toast{position:absolute;left:50%;top:74px;transform:translateX(-50%);background:rgba(70,16,12,.92);border:2px solid #ff9d6b;
+         color:#ffe9d2;font-size:19px;padding:8px 22px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;
+         text-align:center;max-width:82%}
+  #bigwin{position:absolute;left:50%;top:122px;transform:translateX(-50%);text-align:center;pointer-events:none;display:none;
+          text-shadow:0 3px 10px #000}
+  #bigwin .n{font-family:'Courier New',monospace;font-size:64px;font-weight:bold;color:#fff;line-height:1}
+  #bigwin .s{font-size:20px;letter-spacing:3px;color:#ffd98a}
+  .overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(3,12,16,.45)}
+  .panel{background:linear-gradient(160deg,#17333d,#0b1e26);border:3px solid #d8a24a;border-radius:16px;padding:26px 34px;
+         text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.7);max-width:560px}
+  .panel h1{font-size:34px;letter-spacing:3px;color:#ffd98a;margin-bottom:10px}
+  .panel p{font-size:17px;line-height:1.45;color:#e8f0e6;margin-bottom:14px}
+  .panel button{font-family:Georgia,serif;font-size:19px;font-weight:bold;letter-spacing:1px;background:#b57e2c;color:#fff8e6;
+         border:2px solid #ffd98a;border-radius:10px;padding:10px 30px;cursor:pointer}
+  .panel button:hover{background:#d19a3a}
+  #keypad .display{font-family:'Courier New',monospace;font-size:40px;letter-spacing:12px;background:#06130f;color:#7fe0ae;
+         border:2px inset #3d6b5a;border-radius:8px;padding:4px 0 4px 12px;margin-bottom:14px}
+  #keypad .keys{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center}
+  #keypad .keys button{padding:10px 0;font-size:22px}
+  #views{position:absolute;right:14px;top:66px;display:flex;flex-direction:column;gap:6px}
+  #views button{font-family:Georgia,serif;font-size:13px;letter-spacing:1px;background:rgba(12,28,34,.88);color:#f3e5c3;
+         border:1.5px solid rgba(216,162,74,.8);border-radius:8px;padding:6px 12px;cursor:pointer;text-align:left}
+  #views button:hover,#views button.on{background:rgba(140,96,30,.95);color:#fff}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="hud" id="top">
+  <div id="title">THE DROWNING ARCHIVE</div>
+  <div id="objective">Open the three locks before the water takes the shelves.</div>
+  <div id="locks">
+    <div class="lock" id="lock1">🔒<small>KEY</small></div>
+    <div class="lock" id="lock2">🔒<small>CODE</small></div>
+    <div class="lock" id="lock3">🔒<small>WHEEL</small></div>
+  </div>
+  <div id="timer">08:00</div>
+</div>
+
+<div id="views">
+  <button data-view="room" class="on">⌂ THE ROOM</button>
+  <button data-view="desk">▦ THE DESK</button>
+  <button data-view="aisle">☰ THE AISLE</button>
+  <button data-view="door">⚙ THE DOOR</button>
+</div>
+
+<div id="toast"></div>
+<div id="bigwin"><div class="n" id="bigwin-n">02:17 LEFT</div><div class="s">THE ARCHIVE LIVES · 1 BOOK SAVED</div></div>
+
+<div class="hud" id="bottom">
+  <div id="invlabel">INVENTORY</div>
+  <div id="inventory"></div>
+  <div id="dialogue"><b>MIRA, ARCHIVIST:</b> “One wrong drawer, and the water climbs a shelf.”</div>
+</div>
+
+<div class="overlay" id="start">
+  <div class="panel">
+    <h1>THE DROWNING ARCHIVE</h1>
+    <p>The river has found the archive. You are <b>Mira</b>, its keeper, and the iron door
+       has <b>three locks</b>: a brass key, a code, and a wheel.</p>
+    <p><b>Every wrong drawer raises the water one shelf.</b> Read the tide chart,
+       choose carefully, and get out with the archive book before the shelves drown.</p>
+    <p style="font-size:14.5px;color:#b9d4cc">Click the chart, the desk drawers, the ladder and the door.
+       Keys 1–9 try drawers at the desk. You have 8 minutes.</p>
+    <button id="startbtn">▶ &nbsp;ENTER THE ARCHIVE</button>
+  </div>
+</div>
+
+<div class="overlay" id="keypad">
+  <div class="panel">
+    <h1 style="font-size:24px">LOCK 2 · THE CODE</h1>
+    <div class="display" id="kp-display">···</div>
+    <div class="keys" id="kp-keys"></div>
+    <p style="font-size:14px;margin-top:12px;color:#b9d4cc">A wrong code raises the water, too.</p>
+    <button id="kp-close" style="font-size:15px;padding:6px 20px">STEP BACK</button>
+  </div>
+</div>
+
+<div class="overlay" id="end">
+  <div class="panel">
+    <h1 id="end-title">YOU ESCAPED</h1>
+    <p id="end-text"></p>
+    <button id="againbtn">↻ &nbsp;PLAY AGAIN</button>
+  </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"./vendor/three.module.min.js"}}
+</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
